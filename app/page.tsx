@@ -207,6 +207,7 @@ export default function Home() {
     setErrorMessage(null);
     
     if (newMode) {
+        setCurrentWordIndex(-1);
         shouldListenRef.current = true;
         // Start listening when entering reading mode (user gesture)
         if (recognitionRef.current) {
