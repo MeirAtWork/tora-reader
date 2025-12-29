@@ -18,12 +18,12 @@ function getLibrary(): FolderItem[] {
         const files = fs.readdirSync(dirPath)
           .filter((file) => !file.startsWith('.')) // Ignore hidden files
           .map((file) => ({
-            name: file,
+            name: file.replace(/\.[^/.]+$/, "").replace(/^\d+[-_.\s]*/, ""), // Remove extension and leading numbers
             path: `texts/${dir.name}/${file}`,
           }));
 
         return {
-          name: dir.name,
+          name: dir.name.replace(/^\d+[-_.\s]*/, ""), // Remove leading numbers and separators
           files: files,
         };
       });
