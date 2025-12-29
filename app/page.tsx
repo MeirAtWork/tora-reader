@@ -2,24 +2,36 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 
+// Extend Window interface for SpeechRecognition
+interface IWindow extends Window {
+  webkitSpeechRecognition: any;
+  SpeechRecognition: any;
+}
+
 export default function Home() {
   const [fontSize, setFontSize] = useState(18);
   const [isReadingMode, setIsReadingMode] = useState(false);
-  const [text, setText] = useState(`Welcome to the Minimalist Text Editor.
+  const [text, setText] = useState(`ברוכים הבאים לעורך הטקסט המינימליסטי.
 
-This editor is designed to provide a distraction-free writing and reading experience. Focus on your words without unnecessary clutter, and enjoy a premium, elegant interface.
+עורך זה נועד לספק חווית כתיבה וקריאה ללא הסחות דעת. התמקד במילים שלך ללא עומס מיותר, ותהנה מממשק יוקרתי ואלגנטי.
 
-Use the controls above to adjust the font size for a comfortable view, ensuring optimal readability. The design prioritizes content and user focus with a subtle and unobtrusive aesthetic.
+השתמש בפקדים למעלה כדי להתאים את גודל הגופן לתצוגה נוחה, המבטיחה קריאות מיטבית. העיצוב נותן עדיפות לתוכן ולמיקוד המשתמש עם אסתטיקה עדינה ולא פולשנית.
 
-Toggle "Reading Mode" to enter an immersive, read-only environment, optimized for consumption. In this mode, the editor controls elegantly disappear, the text expands slightly for a wider reading pane, and the caret is hidden to minimize distractions. This is where the true "wow factor" of seamless, distraction-free productivity comes to life.
+החלף ל"מצב קריאה" כדי להיכנס לסביבה סוחפת לקריאה בלבד. במצב זה, פקדי העורך נעלמים באלגנטיות, הטקסט מתרחב מעט לחלונית קריאה רחבה יותר, והסמן מוסתר כדי למזער הסחות דעת. כאן מתעורר לחיים ה"וואו פקטור" האמיתי של פרודוקטיביות חלקה וללא הסחות דעת.
 
-When in Reading Mode, a subtle 'X' button will appear near the bottom-left of the text content. It’s styled to be unobtrusive until hovered, where it gains a faint border, inviting interaction. Click it to gracefully return to editing.
+במצב קריאה, כפתור 'X' עדין יופיע ליד החלק התחתון-שמאלי של תוכן הטקסט. הוא מעוצב כך שיהיה לא פולשני עד שמרחפים מעליו, שם הוא מקבל גבול קלוש, המזמין אינטראקציה. לחץ עליו כדי לחזור בחן לעריכה.
 
-The typography has been carefully selected: an elegant serif font (Lora) for the main content ensures a pleasurable reading rhythm, while a clean sans-serif font (Outfit) for UI elements provides clarity and functionality. Generous whitespace and fluid layouts ensure the experience is responsive and adaptable across all devices.
+הטיפוגרפיה נבחרה בקפידה: גופן סריף אלגנטי (Lora) לתוכן הראשי מבטיח קצב קריאה מהנה, בעוד שגופן סן-סריף נקי (Outfit) לאלמנטים של ממשק המשתמש מספק בהירות ופונקציונליות. שטח לבן נדיב ופריסות זורמות מבטיחים שהחוויה תהיה רספונסיבית וניתנת להתאמה בכל המכשירים.
 
-Happy writing, and may your productivity flourish in this serene environment!`);
+כתיבה מהנה, ושהפרודוקטיביות שלך תפרח בסביבה שלווה זו!`);
 
-  const editorRef = useRef<HTMLTextAreaElement>(null);
+  const [currentWordIndex, setCurrentWordIndex] = useState(-1);
+  const [isListening, setIsListening] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const recognitionRef = useRef<any>(null);
+  const shouldListenRef = useRef(false);
+
+  const editorRef = useRef<HTMLTextAreaElement | HTMLDivElement>(null);
   const exitBtnRef = useRef<HTMLButtonElement>(null);
   const containerRef = useRef<HTMLElement>(null);
 
@@ -31,6 +43,187 @@ Happy writing, and may your productivity flourish in this serene environment!`);
   const updateFontSize = (newSize: number) => {
     if (newSize >= MIN_FONT_SIZE && newSize <= MAX_FONT_SIZE) {
       setFontSize(newSize);
+    }
+  };
+
+  // Initialize Speech Recognition
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const { webkitSpeechRecognition, SpeechRecognition } = window as unknown as IWindow;
+      const SpeechRecognitionConstructor = SpeechRecognition || webkitSpeechRecognition;
+
+      if (SpeechRecognitionConstructor) {
+        const recognition = new SpeechRecognitionConstructor();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = "he-IL";
+
+        recognition.onstart = () => {
+          console.log("Speech recognition started");
+          setIsListening(true);
+        };
+
+        recognition.onend = () => {
+          console.log("Speech recognition ended");
+          if (shouldListenRef.current) {
+            console.log("Restarting speech recognition...");
+            try {
+              recognition.start();
+            } catch (e) {
+              console.error("Failed to restart recognition", e);
+              setIsListening(false);
+            }
+          } else {
+            setIsListening(false);
+          }
+        };
+
+        recognition.onerror = (event: any) => {
+          console.error("Speech recognition error", event.error);
+          if (event.error === 'network') {
+             setErrorMessage("Network error: Speech recognition requires an active internet connection.");
+          } else if (event.error === 'not-allowed') {
+             setErrorMessage("Microphone access denied. Please allow microphone permissions.");
+          } else if (event.error === 'no-speech') {
+             // Ignore no-speech errors as they just mean silence
+             return;
+          } else {
+             setErrorMessage(`Speech recognition error: ${event.error}`);
+          }
+          setIsListening(false);
+        };
+
+        recognition.onresult = (event: any) => {
+          const transcript = Array.from(event.results)
+            .map((result: any) => result[0].transcript)
+            .join(" ");
+          
+          console.log("Transcript heard:", transcript);
+
+          // Simple matching logic
+          // Split text into words (tokens)
+          // We need to match the transcript words against the text words
+          // This is a simplified approach assuming linear reading
+          
+          const textWords = text.split(/(\s+)/).filter(w => w.trim().length > 0);
+          const spokenWords = transcript.split(/\s+/).filter(w => w.trim().length > 0);
+          
+          // Find the last spoken word index in the text
+          // This is a very naive matching. A better one would use diff-match-patch or similar.
+          // For now, let's just advance the index based on word count match
+          // or try to find the last few spoken words in the text.
+          
+          // Let's try to match the last spoken word with the next expected word
+          if (spokenWords.length > 0) {
+             // This logic is tricky without a robust alignment library.
+             // Let's assume the user reads correctly.
+             // We can just highlight based on the number of words spoken?
+             // No, that drifts easily.
+             
+             // Let's try to find the spoken sequence in the text.
+             // We look for the last 3 spoken words in the text, starting from current position.
+             
+             const lastSpoken = spokenWords.slice(-3); // Last 3 words
+             
+             // Find these words in textWords
+             // We need to map textWords back to the original tokens index to highlight correctly
+             
+             // Let's simplify: Just highlight the word that matches the last spoken word
+             // searching forward from current index.
+             
+             const lastWord = spokenWords[spokenWords.length - 1].toLowerCase().replace(/[.,!?]/g, "");
+             console.log("Last spoken word to match:", lastWord);
+             
+             // Search in textWords
+             // We need to keep track of where we are.
+             // Let's use a ref for the search index to avoid re-renders on every word check if possible,
+             // but we need to update state to highlight.
+             
+             // Actually, let's just use the spoken word count as a rough estimate if matching fails?
+             // No, let's search.
+             
+             let foundIndex = -1;
+             // We need to access the current 'currentWordIndex' here. 
+             // Since this is a callback, we might need a ref or dependency.
+             // But 'onresult' is re-bound if we add it to dependency.
+             
+             // Let's just use a simple heuristic:
+             // If the last spoken word matches the word at currentWordIndex + 1 (or +2, +3), advance.
+             
+             // To do this properly inside useEffect, we need access to the latest state.
+             // We can use a functional state update or a ref.
+             
+             setCurrentWordIndex((prevIndex) => {
+                 const tokens = text.split(/(\s+)/);
+                 // Filter only actual words to match against, but keep their original indices
+                 const wordIndices: number[] = [];
+                 tokens.forEach((t, i) => {
+                     if (t.trim().length > 0) wordIndices.push(i);
+                 });
+                 
+                 // Start searching from the next word after prevIndex
+                 // prevIndex is the index in 'tokens'
+                 
+                 let searchStartIndex = 0;
+                 if (prevIndex !== -1) {
+                     // Find where prevIndex is in wordIndices
+                     const currentWordPos = wordIndices.indexOf(prevIndex);
+                     if (currentWordPos !== -1) searchStartIndex = currentWordPos + 1;
+                 }
+                 
+// Look ahead up to 10 words
+                 for (let i = 0; i < 10; i++) {
+                     if (searchStartIndex + i >= wordIndices.length) break;
+                     const idx = wordIndices[searchStartIndex + i];
+                     const targetWord = tokens[idx].toLowerCase().replace(/[.,!?]/g, "");
+                     
+                     if (targetWord === lastWord) {
+                         console.log("Match found! Updating index to:", idx);
+                         return idx;
+                     }
+                 }
+                 
+                 return prevIndex;
+             });
+          }
+        };
+
+        recognitionRef.current = recognition;
+      } else {
+        console.warn("Speech Recognition API not supported in this browser.");
+      }
+    }
+    
+    return () => {
+        if (recognitionRef.current) {
+            recognitionRef.current.stop();
+        }
+    };
+  }, [text]);
+
+  const toggleReadingMode = () => {
+    const newMode = !isReadingMode;
+    setIsReadingMode(newMode);
+    setErrorMessage(null);
+    
+    if (newMode) {
+        shouldListenRef.current = true;
+        // Start listening when entering reading mode (user gesture)
+        if (recognitionRef.current) {
+            try {
+                recognitionRef.current.start();
+                setIsListening(true);
+            } catch (e) {
+                console.log("Error starting recognition:", e);
+            }
+        }
+    } else {
+        shouldListenRef.current = false;
+        // Stop listening when exiting
+        if (recognitionRef.current) {
+            recognitionRef.current.stop();
+            setIsListening(false);
+        }
     }
   };
 
@@ -57,7 +250,10 @@ Happy writing, and may your productivity flourish in this serene environment!`);
     }
 
     // Ensure editor has content
-    if (!editor.value) {
+    // Check value for textarea or textContent for div
+    const hasContent = editor instanceof HTMLTextAreaElement ? editor.value : editor.textContent;
+    
+    if (!hasContent) {
       exitReadingModeBtn.style.opacity = "0";
       exitReadingModeBtn.style.visibility = "hidden";
       return;
@@ -135,6 +331,20 @@ Happy writing, and may your productivity flourish in this serene environment!`);
       if (isReadingMode) positionExitButton();
   }, [text, isReadingMode, positionExitButton]);
 
+  const renderHighlightedText = () => {
+    const tokens = text.split(/(\s+)/);
+    return tokens.map((token, index) => {
+        const isMatch = index === currentWordIndex;
+        return (
+            <span 
+                key={index} 
+                className={isMatch ? "bg-yellow-200 transition-colors duration-200" : ""}
+            >
+                {token}
+            </span>
+        );
+    });
+  };
 
   return (
     <>
@@ -155,7 +365,7 @@ Happy writing, and may your productivity flourish in this serene environment!`);
             A+
           </button>
           <button
-            onClick={() => setIsReadingMode(!isReadingMode)}
+            onClick={toggleReadingMode}
             className="px-5 py-2 rounded-full bg-bg-primary border border-gray-300 text-sm font-medium hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-opacity-75 transition-all duration-200"
             aria-label="Toggle Reading Mode"
           >
@@ -164,25 +374,44 @@ Happy writing, and may your productivity flourish in this serene environment!`);
         </div>
       </header>
 
+      {errorMessage && (
+        <div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded shadow-lg flex items-center gap-2">
+            <span>{errorMessage}</span>
+            <button onClick={() => setErrorMessage(null)} className="text-red-700 font-bold">&times;</button>
+        </div>
+      )}
+
       <main
         ref={containerRef}
         className="editor-container flex-grow relative overflow-hidden flex justify-center py-8 md:py-12 lg:py-16"
       >
-        <textarea
-          id="editor"
-          ref={editorRef}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          readOnly={isReadingMode}
-          style={{ fontSize: `${fontSize}px` }}
-          className="w-full max-w-[800px] h-full bg-transparent border-none outline-none p-8 md:p-12 lg:p-16 overflow-y-scroll"
-          spellCheck="false"
-          aria-label="Text editor"
-        ></textarea>
+        {isReadingMode ? (
+            <div
+                id="reading-view"
+                ref={editorRef as React.RefObject<HTMLDivElement>}
+                style={{ fontSize: `${fontSize}px` }}
+                className="editor-content w-full max-w-[800px] h-full bg-transparent border-none outline-none p-8 md:p-12 lg:p-16 overflow-y-scroll"
+                aria-label="Reading view"
+            >
+                {renderHighlightedText()}
+            </div>
+        ) : (
+            <textarea
+            id="editor"
+            ref={editorRef as React.RefObject<HTMLTextAreaElement>}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            readOnly={isReadingMode}
+            style={{ fontSize: `${fontSize}px` }}
+            className="editor-content w-full max-w-[800px] h-full bg-transparent border-none outline-none p-8 md:p-12 lg:p-16 overflow-y-scroll"
+            spellCheck="false"
+            aria-label="Text editor"
+            ></textarea>
+        )}
         <button
           id="exitReadingModeBtn"
           ref={exitBtnRef}
-          onClick={() => setIsReadingMode(false)}
+          onClick={toggleReadingMode}
           className="absolute w-10 h-10 flex items-center justify-center text-text-main text-xl rounded-full bg-transparent border border-gray-300 opacity-0 invisible transition-all duration-300 ease-out hover:opacity-100 hover:bg-gray-100 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-opacity-75"
           aria-label="Exit Reading Mode"
         >

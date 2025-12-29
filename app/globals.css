@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: var(--font-outfit), sans-serif;
-  --font-body: var(--font-lora), serif;
+  --font-display: var(--font-heebo), sans-serif;
+  --font-body: var(--font-frank-ruhl), serif;
 
   --color-bg-primary: hsl(0, 0%, 98%);
   --color-bg-secondary: hsl(0, 0%, 95%);
@@ -22,7 +22,7 @@ body {
   @apply flex flex-col h-screen overflow-hidden font-body text-text-main bg-bg-primary;
 }
 
-textarea {
+.editor-content {
   -ms-overflow-style: none;  /* IE and Edge */
   scrollbar-width: none;   /* Firefox */
   caret-color: var(--color-text-main); /* Default caret color */
@@ -32,9 +32,10 @@ textarea {
   white-space: pre-wrap;
   word-wrap: break-word;
   text-align: justify;
+  direction: rtl;
 }
 
-textarea::-webkit-scrollbar {
+.editor-content::-webkit-scrollbar {
   display: none; /* Chrome, Safari, Opera */
 }
 
@@ -46,7 +47,7 @@ textarea::-webkit-scrollbar {
   transition: opacity 0.3s ease-out, height 0.3s ease-out;
 }
 
-.reading-mode textarea {
+.reading-mode .editor-content {
   @apply max-w-[900px] md:px-16 px-8 pb-48; /* Wider in reading mode, responsive padding */
   caret-color: transparent; /* Hide caret in reading mode */
   transition: max-width 0.3s ease-out, padding 0.3s ease-out;
