@@ -1,0 +1,17 @@
+i want a web site that i can surf to, from my mobile phone.
+the web site should have an ability that allows the user to insert text.
+the text can be very long so allow the user to scroll it and edit it.
+the page should be responsive meaning that the text should be wrapped in case the user choose to increase the font.
+i need to be able to scroll the page since the text would be long.
+no actual scrollbar should be displayed. the content would be scrolled with a mouse wheel or user finger.
+so in the top i need to have a bar containing a button to increase or decrease the text size. 
+the text should be displayed in a very nice and comfortable font. a font that is a pleasure to read and very elegant.
+the text should be displayed below the buttons bar.
+
+after the user is done entering and editing the text, i need the ability to read the text without any distractions or chrome\button.
+just to read it and scroll it.
+while in reading mode, user cant edit the text, nor the caret should be seen.
+
+i also need the ability to return from the reading mode to the editing mode.
+this return ability should be a small button, texted as 'X', should be almost invisible, placed at the left bottom of the page,
+and should be seen 5 lines below the end of the content.
