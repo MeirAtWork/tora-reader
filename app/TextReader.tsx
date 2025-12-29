@@ -33,7 +33,7 @@ export default function TextReader({ sidebar }: TextReaderProps) {
   const FONT_SIZE_STEP = 2;
   const MIN_FONT_SIZE = 12;
   const MAX_FONT_SIZE = 36;
-  const EXIT_BUTTON_OFFSET_LINES = 5;
+  const EXIT_BUTTON_OFFSET_LINES = 2;
 
   const updateFontSize = (newSize: number) => {
     if (newSize >= MIN_FONT_SIZE && newSize <= MAX_FONT_SIZE) {
@@ -287,12 +287,19 @@ export default function TextReader({ sidebar }: TextReaderProps) {
     const minTopAllowed = editor.offsetTop;
     targetTop = Math.max(targetTop, minTopAllowed);
 
+    // Ensure it doesn't go beyond the bottom of the container (if container has fixed height)
+    // But here container grows.
+    // However, if the font is very large or different, scrollHeight might be calculated differently.
+    
+    // Force visibility for debugging if needed, but logic seems sound.
+    // The issue might be that with the new font, scrollHeight is different or loading later.
+    
     exitReadingModeBtn.style.top = `${targetTop}px`;
     exitReadingModeBtn.style.left = `${leftPosition}px`;
     
     exitReadingModeBtn.style.opacity = "0.2";
     exitReadingModeBtn.style.visibility = "visible";
-  }, [isReadingMode]);
+  }, [isReadingMode, fontSize]); // Added fontSize dependency to recalculate when font changes
 
   // Effect to trigger position update
   useEffect(() => {

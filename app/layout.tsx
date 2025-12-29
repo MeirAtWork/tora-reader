@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
 import { Frank_Ruhl_Libre, Heebo } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
 const frankRuhlLibre = Frank_Ruhl_Libre({
   variable: "--font-frank-ruhl",
   subsets: ["hebrew", "latin"],
+  display: "swap",
+});
+
+const stamFont = localFont({
+  src: "../assets/ShlomoStam.ttf",
+  variable: "--font-stam",
   display: "swap",
 });
 
@@ -27,7 +34,7 @@ export default function RootLayout({
   return (
     <html lang="he" dir="rtl">
       <body
-        className={`${frankRuhlLibre.variable} ${heebo.variable} antialiased`}
+        className={`${frankRuhlLibre.variable} ${stamFont.variable} ${heebo.variable} antialiased`}
       >
         {children}
       </body>

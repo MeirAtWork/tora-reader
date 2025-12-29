@@ -3,6 +3,7 @@
 @theme {
   --font-display: var(--font-heebo), sans-serif;
   --font-body: var(--font-frank-ruhl), serif;
+  --font-stam: var(--font-stam), serif;
 
   --color-bg-primary: hsl(0, 0%, 98%);
   --color-bg-secondary: hsl(0, 0%, 95%);
@@ -51,6 +52,7 @@ body {
   @apply max-w-[900px] md:px-16 px-8 pb-48; /* Wider in reading mode, responsive padding */
   caret-color: transparent; /* Hide caret in reading mode */
   transition: max-width 0.3s ease-out, padding 0.3s ease-out;
+  font-family: var(--font-stam);
 }
 
 .reading-mode #exitReadingModeBtn {
