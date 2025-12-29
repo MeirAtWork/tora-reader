@@ -1,0 +1,448 @@
+"use client";
+
+import { useState, useEffect, useRef, useCallback, ReactNode } from "react";
+import { useEditor } from "./EditorContext";
+
+// Extend Window interface for SpeechRecognition
+interface IWindow extends Window {
+  webkitSpeechRecognition: any;
+  SpeechRecognition: any;
+}
+
+interface TextReaderProps {
+  sidebar: ReactNode;
+}
+
+export default function TextReader({ sidebar }: TextReaderProps) {
+  const { text, setText } = useEditor();
+  const [fontSize, setFontSize] = useState(18);
+  const [isReadingMode, setIsReadingMode] = useState(false);
+  
+  const [currentWordIndex, setCurrentWordIndex] = useState(-1);
+  const [isListening, setIsListening] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+  const recognitionRef = useRef<any>(null);
+  const shouldListenRef = useRef(false);
+
+  const editorRef = useRef<HTMLTextAreaElement | HTMLDivElement>(null);
+  const exitBtnRef = useRef<HTMLButtonElement>(null);
+  const containerRef = useRef<HTMLElement>(null);
+
+  const FONT_SIZE_STEP = 2;
+  const MIN_FONT_SIZE = 12;
+  const MAX_FONT_SIZE = 36;
+  const EXIT_BUTTON_OFFSET_LINES = 5;
+
+  const updateFontSize = (newSize: number) => {
+    if (newSize >= MIN_FONT_SIZE && newSize <= MAX_FONT_SIZE) {
+      setFontSize(newSize);
+    }
+  };
+
+  // Initialize Speech Recognition
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const { webkitSpeechRecognition, SpeechRecognition } = window as unknown as IWindow;
+      const SpeechRecognitionConstructor = SpeechRecognition || webkitSpeechRecognition;
+
+      if (SpeechRecognitionConstructor) {
+        const recognition = new SpeechRecognitionConstructor();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = "he-IL";
+
+        recognition.onstart = () => {
+          console.log("Speech recognition started");
+          setIsListening(true);
+        };
+
+        recognition.onend = () => {
+          console.log("Speech recognition ended");
+          if (shouldListenRef.current) {
+            console.log("Restarting speech recognition...");
+            try {
+              recognition.start();
+            } catch (e) {
+              console.error("Failed to restart recognition", e);
+              setIsListening(false);
+            }
+          } else {
+            setIsListening(false);
+          }
+        };
+
+        recognition.onerror = (event: any) => {
+          console.error("Speech recognition error", event.error);
+          if (event.error === 'network') {
+             setErrorMessage("Network error: Speech recognition requires an active internet connection.");
+          } else if (event.error === 'not-allowed') {
+             setErrorMessage("Microphone access denied. Please allow microphone permissions.");
+          } else if (event.error === 'no-speech') {
+             // Ignore no-speech errors as they just mean silence
+             return;
+          } else {
+             setErrorMessage(`Speech recognition error: ${event.error}`);
+          }
+          setIsListening(false);
+        };
+
+        recognition.onresult = (event: any) => {
+          const transcript = Array.from(event.results)
+            .map((result: any) => result[0].transcript)
+            .join(" ");
+          
+          console.log("Transcript heard:", transcript);
+
+          // Simple matching logic
+          // Split text into words (tokens)
+          // We need to match the transcript words against the text words
+          // This is a simplified approach assuming linear reading
+          
+          const textWords = text.split(/(\s+)/).filter(w => w.trim().length > 0);
+          const spokenWords = transcript.split(/\s+/).filter(w => w.trim().length > 0);
+          
+          // Find the last spoken word index in the text
+          // This is a very naive matching. A better one would use diff-match-patch or similar.
+          // For now, let's just advance the index based on word count match
+          // or try to find the last few spoken words in the text.
+          
+          // Let's try to match the last spoken word with the next expected word
+          if (spokenWords.length > 0) {
+             // This logic is tricky without a robust alignment library.
+             // Let's assume the user reads correctly.
+             // We can just highlight based on the number of words spoken?
+             // No, that drifts easily.
+             
+             // Let's try to find the spoken sequence in the text.
+             // We look for the last 3 spoken words in the text, starting from current position.
+             
+             const lastSpoken = spokenWords.slice(-3); // Last 3 words
+             
+             // Find these words in textWords
+             // We need to map textWords back to the original tokens index to highlight correctly
+             
+             // Let's simplify: Just highlight the word that matches the last spoken word
+             // searching forward from current index.
+             
+             const lastWord = spokenWords[spokenWords.length - 1].toLowerCase().replace(/[.,!?]/g, "");
+             console.log("Last spoken word to match:", lastWord);
+             
+             // Search in textWords
+             // We need to keep track of where we are.
+             // Let's use a ref for the search index to avoid re-renders on every word check if possible,
+             // but we need to update state to highlight.
+             
+             // Actually, let's just use the spoken word count as a rough estimate if matching fails?
+             // No, let's search.
+             
+             let foundIndex = -1;
+             // We need to access the current 'currentWordIndex' here. 
+             // Since this is a callback, we might need a ref or dependency.
+             // But 'onresult' is re-bound if we add it to dependency.
+             
+             // Let's just use a simple heuristic:
+             // If the last spoken word matches the word at currentWordIndex + 1 (or +2, +3), advance.
+             
+             // To do this properly inside useEffect, we need access to the latest state.
+             // We can use a functional state update or a ref.
+             
+             setCurrentWordIndex((prevIndex) => {
+                 const tokens = text.split(/(\s+)/);
+                 // Filter only actual words to match against, but keep their original indices
+                 const wordIndices: number[] = [];
+                 tokens.forEach((t, i) => {
+                     if (t.trim().length > 0) wordIndices.push(i);
+                 });
+                 
+                 // Start searching from the next word after prevIndex
+                 // prevIndex is the index in 'tokens'
+                 
+                 let searchStartIndex = 0;
+                 if (prevIndex !== -1) {
+                     // Find where prevIndex is in wordIndices
+                     const currentWordPos = wordIndices.indexOf(prevIndex);
+                     if (currentWordPos !== -1) searchStartIndex = currentWordPos + 1;
+                 }
+                 
+                 // Look ahead up to 10 words
+                 for (let i = 0; i < 10; i++) {
+                     if (searchStartIndex + i >= wordIndices.length) break;
+                     const idx = wordIndices[searchStartIndex + i];
+                     const targetWord = tokens[idx].toLowerCase().replace(/[.,!?]/g, "");
+                     
+                     if (targetWord === lastWord) {
+                         console.log("Match found! Updating index to:", idx);
+                         return idx;
+                     }
+                 }
+                 
+                 return prevIndex;
+             });
+          }
+        };
+
+        recognitionRef.current = recognition;
+      } else {
+        console.warn("Speech Recognition API not supported in this browser.");
+      }
+    }
+    
+    return () => {
+        if (recognitionRef.current) {
+            recognitionRef.current.stop();
+        }
+    };
+  }, [text]);
+
+  const toggleReadingMode = () => {
+    const newMode = !isReadingMode;
+    setIsReadingMode(newMode);
+    setErrorMessage(null);
+    
+    if (newMode) {
+        setCurrentWordIndex(-1);
+        shouldListenRef.current = true;
+        // Start listening when entering reading mode (user gesture)
+        if (recognitionRef.current) {
+            try {
+                recognitionRef.current.start();
+                setIsListening(true);
+            } catch (e) {
+                console.log("Error starting recognition:", e);
+            }
+        }
+    } else {
+        shouldListenRef.current = false;
+        // Stop listening when exiting
+        if (recognitionRef.current) {
+            recognitionRef.current.stop();
+            setIsListening(false);
+        }
+    }
+  };
+
+  // Handle Reading Mode class on body
+  useEffect(() => {
+    if (isReadingMode) {
+      document.body.classList.add("reading-mode");
+    } else {
+      document.body.classList.remove("reading-mode");
+    }
+  }, [isReadingMode]);
+
+  const positionExitButton = useCallback(() => {
+    const editor = editorRef.current;
+    const exitReadingModeBtn = exitBtnRef.current;
+    const editorContainer = containerRef.current;
+
+    if (!editor || !exitReadingModeBtn || !editorContainer) return;
+
+    if (!isReadingMode) {
+      exitReadingModeBtn.style.opacity = "0";
+      exitReadingModeBtn.style.visibility = "hidden";
+      return;
+    }
+
+    // Ensure editor has content
+    // Check value for textarea or textContent for div
+    const hasContent = editor instanceof HTMLTextAreaElement ? editor.value : editor.textContent;
+    
+    if (!hasContent) {
+      exitReadingModeBtn.style.opacity = "0";
+      exitReadingModeBtn.style.visibility = "hidden";
+      return;
+    }
+
+    const computedStyle = window.getComputedStyle(editor);
+    const lineHeight =
+      parseFloat(computedStyle.lineHeight) ||
+      parseFloat(computedStyle.fontSize) * 1.5;
+    const paddingLeft = parseFloat(computedStyle.paddingLeft);
+    const paddingBottom = parseFloat(computedStyle.paddingBottom);
+    const buttonHeight = exitReadingModeBtn.offsetHeight;
+
+    const editorRect = editor.getBoundingClientRect();
+    const containerRect = editorContainer.getBoundingClientRect();
+
+    // Calculate the `left` position relative to the editor-container
+    const leftPosition = editorRect.left - containerRect.left + paddingLeft;
+
+    // Position the button at the end of the content, scrolling with it.
+    // relative to the visible top of the editor (viewport)
+    const contentEndRelativeToViewport = editor.scrollHeight - editor.scrollTop;
+
+    // Target top position
+    let targetTop =
+      contentEndRelativeToViewport +
+      EXIT_BUTTON_OFFSET_LINES * lineHeight -
+      buttonHeight -
+      paddingBottom;
+
+    // Adjust targetTop to be relative to the editorContainer
+    targetTop += editor.offsetTop;
+
+    // Only clamp to the top, not the bottom (so it can scroll off-screen)
+    const minTopAllowed = editor.offsetTop;
+    targetTop = Math.max(targetTop, minTopAllowed);
+
+    exitReadingModeBtn.style.top = `${targetTop}px`;
+    exitReadingModeBtn.style.left = `${leftPosition}px`;
+    
+    exitReadingModeBtn.style.opacity = "0.2";
+    exitReadingModeBtn.style.visibility = "visible";
+  }, [isReadingMode]);
+
+  // Effect to trigger position update
+  useEffect(() => {
+    if (isReadingMode) {
+      positionExitButton();
+      // Update position after CSS transition (0.3s)
+      const timeoutId = setTimeout(positionExitButton, 350);
+
+      // Add resize and scroll listeners
+      window.addEventListener("resize", positionExitButton);
+      const editor = editorRef.current;
+      editor?.addEventListener("scroll", positionExitButton);
+
+      return () => {
+        clearTimeout(timeoutId);
+        window.removeEventListener("resize", positionExitButton);
+        editor?.removeEventListener("scroll", positionExitButton);
+      };
+    } else {
+        // Reset inline styles when exiting reading mode so it hides
+        const btn = exitBtnRef.current;
+        if (btn) {
+            btn.style.opacity = '0';
+            btn.style.visibility = 'hidden';
+        }
+    }
+  }, [isReadingMode, positionExitButton, fontSize]);
+
+  // Also update position when text changes
+  useEffect(() => {
+      if (isReadingMode) positionExitButton();
+  }, [text, isReadingMode, positionExitButton]);
+
+  const renderHighlightedText = () => {
+    const tokens = text.split(/(\s+)/);
+    return tokens.map((token, index) => {
+        const isMatch = index === currentWordIndex;
+        return (
+            <span 
+                key={index} 
+                className={isMatch ? "bg-yellow-200 transition-colors duration-200" : ""}
+            >
+                {token}
+            </span>
+        );
+    });
+  };
+
+  return (
+    <>
+      <header className="control-bar flex items-center justify-center p-4 bg-bg-secondary border-b border-gray-200 transition-all duration-300 ease-out h-16">
+        <div className="flex space-x-4 font-display text-text-main">
+          <button
+            onClick={() => updateFontSize(fontSize - FONT_SIZE_STEP)}
+            className="flex items-center justify-center w-10 h-10 rounded-full bg-accent-blue text-white text-lg font-medium shadow-md hover:bg-accent-blue-hover focus:outline-none focus:ring-2 focus:ring-accent-blue focus:ring-opacity-75 transition-all duration-200"
+            aria-label="Decrease font size"
+          >
+            A-
+          </button>
+          <button
+            onClick={() => updateFontSize(fontSize + FONT_SIZE_STEP)}
+            className="flex items-center justify-center w-10 h-10 rounded-full bg-accent-blue text-white text-lg font-medium shadow-md hover:bg-accent-blue-hover focus:outline-none focus:ring-2 focus:ring-accent-blue focus:ring-opacity-75 transition-all duration-200"
+            aria-label="Increase font size"
+          >
+            A+
+          </button>
+          <button
+            onClick={toggleReadingMode}
+            className="px-5 py-2 rounded-full bg-bg-primary border border-gray-300 text-sm font-medium hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-opacity-75 transition-all duration-200"
+            aria-label="Toggle Reading Mode"
+          >
+            {isReadingMode ? "Exit Reading Mode" : "Reading Mode"}
+          </button>
+        </div>
+      </header>
+
+      {errorMessage && (
+        <div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded shadow-lg flex items-center gap-2">
+            <span>{errorMessage}</span>
+            <button onClick={() => setErrorMessage(null)} className="text-red-700 font-bold">&times;</button>
+        </div>
+      )}
+
+      <div className="flex flex-grow overflow-hidden relative">
+        {/* Sidebar */}
+        <aside 
+            className={`bg-gray-50 border-l border-gray-200 transition-all duration-300 ease-in-out flex flex-col z-20 ${
+                isSidebarOpen ? 'w-64' : 'w-0'
+            } ${isReadingMode ? 'hidden' : ''}`}
+        >
+            <div className="p-4 border-b border-gray-200 flex justify-between items-center">
+                <h2 className="font-display font-semibold text-gray-700">Library</h2>
+                <button onClick={() => setIsSidebarOpen(false)} className="text-gray-500 hover:text-gray-700">
+                    &times;
+                </button>
+            </div>
+            
+            {/* Render the passed sidebar content here */}
+            {sidebar}
+
+        </aside>
+
+        {/* Toggle Sidebar Button (Visible when sidebar is closed) */}
+        {!isSidebarOpen && !isReadingMode && (
+            <button 
+                onClick={() => setIsSidebarOpen(true)}
+                className="absolute top-4 right-4 z-10 p-2 bg-white border border-gray-200 rounded-md shadow-sm hover:bg-gray-50 text-gray-600"
+            >
+                &#9776;
+            </button>
+        )}
+
+      <main
+        ref={containerRef}
+        className="editor-container flex-grow relative overflow-hidden flex justify-center py-8 md:py-12 lg:py-16 transition-all duration-300"
+      >
+        {isReadingMode ? (
+            <div
+                id="reading-view"
+                ref={editorRef as React.RefObject<HTMLDivElement>}
+                style={{ fontSize: `${fontSize}px` }}
+                className="editor-content w-full max-w-[800px] h-full bg-transparent border-none outline-none p-8 md:p-12 lg:p-16 overflow-y-scroll"
+                aria-label="Reading view"
+            >
+                {renderHighlightedText()}
+            </div>
+        ) : (
+            <textarea
+            id="editor"
+            ref={editorRef as React.RefObject<HTMLTextAreaElement>}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            readOnly={isReadingMode}
+            style={{ fontSize: `${fontSize}px` }}
+            className="editor-content w-full max-w-[800px] h-full bg-transparent border-none outline-none p-8 md:p-12 lg:p-16 overflow-y-scroll"
+            spellCheck="false"
+            aria-label="Text editor"
+            ></textarea>
+        )}
+        <button
+          id="exitReadingModeBtn"
+          ref={exitBtnRef}
+          onClick={toggleReadingMode}
+          className="absolute w-10 h-10 flex items-center justify-center text-text-main text-xl rounded-full bg-transparent border border-gray-300 opacity-0 invisible transition-all duration-300 ease-out hover:opacity-100 hover:bg-gray-100 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-opacity-75"
+          aria-label="Exit Reading Mode"
+        >
+          &times;
+        </button>
+      </main>
+      </div>
+    </>
+  );
+}
