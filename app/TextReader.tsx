@@ -379,11 +379,11 @@ export default function TextReader({ sidebar }: TextReaderProps) {
       <div className="flex flex-grow overflow-hidden relative">
         {/* Sidebar */}
         <aside 
-            className={`bg-gray-50 border-l border-gray-200 transition-all duration-300 ease-in-out flex flex-col z-20 ${
+            className={`bg-gray-50 border-l border-gray-200 transition-all duration-300 ease-in-out flex flex-col z-20 overflow-hidden ${
                 isSidebarOpen ? 'w-64' : 'w-0'
             } ${isReadingMode ? 'hidden' : ''}`}
         >
-            <div className="p-4 border-b border-gray-200 flex justify-between items-center">
+            <div className="p-4 border-b border-gray-200 flex justify-between items-center min-w-[16rem]">
                 <h2 className="font-display font-semibold text-gray-700">Library</h2>
                 <button onClick={() => setIsSidebarOpen(false)} className="text-gray-500 hover:text-gray-700">
                     &times;
@@ -391,7 +391,9 @@ export default function TextReader({ sidebar }: TextReaderProps) {
             </div>
             
             {/* Render the passed sidebar content here */}
-            {sidebar}
+            <div className="min-w-[16rem] flex-grow overflow-y-auto">
+                {sidebar}
+            </div>
 
         </aside>
 
