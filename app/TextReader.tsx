@@ -126,7 +126,7 @@ export default function TextReader({ sidebar }: TextReaderProps) {
              // Let's simplify: Just highlight the word that matches the last spoken word
              // searching forward from current index.
              
-             const lastWord = spokenWords[spokenWords.length - 1].toLowerCase().replace(/[.,!?]/g, "");
+             const lastWord = spokenWords[spokenWords.length - 1].toLowerCase().replace(/[.,!?]/g, "").replace(/[\u0591-\u05C7]/g, ""); // Remove punctuation and Hebrew diacritics Nikud and Teamim
              console.log("Last spoken word to match:", lastWord);
              
              // Search in textWords
@@ -170,7 +170,7 @@ export default function TextReader({ sidebar }: TextReaderProps) {
                  for (let i = 0; i < 10; i++) {
                      if (searchStartIndex + i >= wordIndices.length) break;
                      const idx = wordIndices[searchStartIndex + i];
-                     const targetWord = tokens[idx].toLowerCase().replace(/[.,!?]/g, "");
+                     const targetWord = tokens[idx].toLowerCase().replace(/[.,!?]/g, "").replace(/[\u0591-\u05C7]/g, ""); // Remove punctuation and Hebrew diacritics Nikud and Teamim
                      
                      if (targetWord === lastWord) {
                          console.log("Match found! Updating index to:", idx);
