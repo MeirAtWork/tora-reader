@@ -335,17 +335,74 @@ export default function TextReader({ sidebar }: TextReaderProps) {
 
   const renderHighlightedText = () => {
     const tokens = text.split(/(\s+)/);
-    return tokens.map((token, index) => {
-        const isMatch = index === currentWordIndex;
-        return (
-            <span 
-                key={index} 
-                className={isMatch ? "bg-yellow-200 transition-colors duration-200" : ""}
-            >
-                {token}
-            </span>
-        );
+    const tokenObjects = tokens.map((t, i) => ({ text: t, index: i }));
+    
+    const lines: { text: string; index: number }[][] = [];
+    let currentLine: { text: string; index: number }[] = [];
+    
+    tokenObjects.forEach((t) => {
+        currentLine.push(t);
+        if (t.text.includes('\n')) {
+            lines.push(currentLine);
+            currentLine = [];
+        }
     });
+    if (currentLine.length > 0) lines.push(currentLine);
+
+    return (
+        <div className="flex flex-col w-full">
+            {lines.map((line, lineIdx) => {
+                const meaningfulTokens = line.filter(t => t.text.trim().length > 0);
+                if (meaningfulTokens.length === 0) {
+                     return (
+                        <div key={lineIdx} className="whitespace-pre-wrap min-h-[1em]">
+                            {line.map(t => <span key={t.index}>{t.text}</span>)}
+                        </div>
+                     );
+                }
+
+                const firstToken = meaningfulTokens[0];
+                // Check for single char (length 1) or char+dot (length 2) or slightly longer (e.g. "10.", "(א)")
+                // Increased length limit to 4 to catch more numbering styles
+                const isPrefix = firstToken.text.trim().length <= 4;
+
+                if (isPrefix && meaningfulTokens.length > 1) {
+                    const firstTokenIdx = line.indexOf(firstToken);
+                    let splitIndex = firstTokenIdx + 1;
+                    // Include following whitespace in prefix to separate it
+                    if (splitIndex < line.length && /^\s+$/.test(line[splitIndex].text)) {
+                        splitIndex++;
+                    }
+
+                    const prefixPart = line.slice(0, splitIndex);
+                    const contentPart = line.slice(splitIndex);
+
+                    return (
+                        <div key={lineIdx} className="grid grid-cols-[3.5em_1fr] w-full">
+                            <div className="whitespace-pre-wrap pl-2">
+                                {prefixPart.map(t => (
+                                    <span key={t.index} className={t.index === currentWordIndex ? "bg-yellow-200 transition-colors duration-200" : ""}>{t.text}</span>
+                                ))}
+                            </div>
+                            <div className="text-justify whitespace-pre-wrap">
+                                {contentPart.map(t => (
+                                    <span key={t.index} className={t.index === currentWordIndex ? "bg-yellow-200 transition-colors duration-200" : ""}>{t.text}</span>
+                                ))}
+                            </div>
+                        </div>
+                    );
+                }
+
+                return (
+                    <div key={lineIdx} className="text-justify whitespace-pre-wrap">
+                        {line.map(t => (
+                            <span key={t.index} className={t.index === currentWordIndex ? "bg-yellow-200 transition-colors duration-200" : ""}>{t.text}</span>
+                        ))}
+                    </div>
+                );
+            })}
+        </div>
+    );
   };
 
   return (
