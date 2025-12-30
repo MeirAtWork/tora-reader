@@ -1,0 +1,16 @@
+To use a Personal Access Token (PAT) to push to GitHub, you have two main options. Since your computer is automatically trying to use the wrong account (meir-ben-shimon-glbe), the most reliable method is to embed the token directly into the remote URL for this repository.
+
+Step 1: Generate a Token (if you haven't already)
+Go to GitHub.com > Settings > Developer settings > Personal access tokens > Tokens (classic).
+Click Generate new token (classic).
+Give it a name (e.g., "Text Reader App").
+Check the repo box (this gives full control of private repositories).
+Click Generate token and copy it immediately.
+
+Step 2: Update your Git Remote
+Run this command in your terminal, replacing <YOUR_TOKEN> with the token you just copied:
+git remote set-url origin https://<YOUR_TOKEN>@github.com/MeirAtWork/tora-reader.git
+
+Step 3: Push Again
+Now try pushing again. It should bypass the old credentials and use your token:
+git push -u origin master
