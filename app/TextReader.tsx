@@ -201,6 +201,7 @@ export default function TextReader({ sidebar }: TextReaderProps) {
     const newMode = !isReadingMode;
     setIsReadingMode(newMode);
     setErrorMessage(null);
+    setShowReadingMenu(false);
     
     if (newMode) {
         setCurrentWordIndex(-1);
