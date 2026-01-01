@@ -443,7 +443,7 @@ export default function TextReader({ sidebar }: TextReaderProps) {
       <div className="flex flex-grow overflow-hidden relative">
         {/* Sidebar */}
         <aside 
-            className={`bg-gray-50 border-l border-gray-200 transition-all duration-300 ease-in-out flex flex-col z-20 overflow-hidden ${
+            className={`bg-gray-50 border-l border-gray-200 transition-all duration-300 ease-in-out flex flex-col z-20 overflow-hidden fixed right-0 top-16 bottom-0 md:relative md:top-auto md:bottom-auto md:right-auto ${
                 isSidebarOpen ? 'w-64' : 'w-0'
             } ${isReadingMode ? 'hidden' : ''}`}
         >
