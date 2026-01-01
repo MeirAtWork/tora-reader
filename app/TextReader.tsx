@@ -22,6 +22,7 @@ export default function TextReader({ sidebar }: TextReaderProps) {
   const [isListening, setIsListening] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [showReadingMenu, setShowReadingMenu] = useState(false);
 
   const recognitionRef = useRef<any>(null);
   const shouldListenRef = useRef(false);
@@ -220,6 +221,28 @@ export default function TextReader({ sidebar }: TextReaderProps) {
             recognitionRef.current.stop();
             setIsListening(false);
         }
+        // Exit full screen if active
+        if (document.fullscreenElement) {
+            document.exitFullscreen().catch(err => console.log(err));
+        }
+    }
+  };
+
+  const enterFullScreenReadingMode = () => {
+    if (!isReadingMode) {
+        toggleReadingMode();
+    }
+    setShowReadingMenu(false);
+    
+    const elem = document.documentElement;
+    if (elem.requestFullscreen) {
+      elem.requestFullscreen().catch(err => {
+          console.error(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
+      });
+    } else if ((elem as any).webkitRequestFullscreen) { /* Safari */
+      (elem as any).webkitRequestFullscreen();
+    } else if ((elem as any).msRequestFullscreen) { /* IE11 */
+      (elem as any).msRequestFullscreen();
     }
   };
 
@@ -423,13 +446,38 @@ export default function TextReader({ sidebar }: TextReaderProps) {
           >
             A+
           </button>
-          <button
-            onClick={toggleReadingMode}
-            className="px-5 py-2 rounded-full bg-bg-primary border border-gray-300 text-sm font-medium hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-opacity-75 transition-all duration-200"
-            aria-label="Toggle Reading Mode"
-          >
-            {isReadingMode ? "Exit Reading Mode" : "Reading Mode"}
-          </button>
+          
+          <div className={`relative flex items-center bg-bg-primary border border-gray-300 shadow-sm hover:shadow-md transition-all duration-200 ${showReadingMenu ? 'rounded-t-3xl rounded-b-none' : 'rounded-full'}`}>
+            <button
+                onClick={() => setShowReadingMenu(!showReadingMenu)}
+                className={`px-2 py-2 text-sm font-medium hover:bg-gray-100 focus:outline-none border-l border-gray-300 ${showReadingMenu ? 'rounded-tr-3xl rounded-br-none' : 'rounded-r-full'}`}
+                aria-label="Reading Mode Options"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+            </button>
+            <button
+                onClick={toggleReadingMode}
+                className={`px-4 py-2 text-sm font-medium hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-opacity-75 ${showReadingMenu ? 'rounded-tl-3xl rounded-bl-none' : 'rounded-l-full'}`}
+                aria-label="Toggle Reading Mode"
+            >
+                {isReadingMode ? "Exit Reading Mode" : "Reading Mode"}
+            </button>
+            {showReadingMenu && (
+                <div className="absolute top-full -left-[1px] -right-[1px] bg-bg-primary border-x border-b border-gray-300 rounded-b-3xl z-50 flex flex-col overflow-hidden">
+                    <button 
+                        onClick={enterFullScreenReadingMode} 
+                        className="px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 w-full flex items-center gap-2"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                        </svg>
+                        Full Screen Reading
+                    </button>
+                </div>
+            )}
+          </div>
         </div>
       </header>
 
