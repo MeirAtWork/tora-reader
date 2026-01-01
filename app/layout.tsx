@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Frank_Ruhl_Libre, Heebo } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
+import { EditorProvider } from "./EditorContext";
 
 const frankRuhlLibre = Frank_Ruhl_Libre({
   variable: "--font-frank-ruhl",
@@ -36,7 +37,9 @@ export default function RootLayout({
       <body
         className={`${frankRuhlLibre.variable} ${stamFont.variable} ${heebo.variable} antialiased`}
       >
-        {children}
+        <EditorProvider>
+          {children}
+        </EditorProvider>
       </body>
     </html>
   );

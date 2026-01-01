@@ -6,11 +6,14 @@ interface EditorContextType {
   text: string;
   setText: (text: string) => void;
   loadFile: (path: string) => Promise<void>;
+  markingTechnique: 'off' | 'speech-recognition';
+  setMarkingTechnique: (technique: 'off' | 'speech-recognition') => void;
 }
 
 const EditorContext = createContext<EditorContextType | undefined>(undefined);
 
 export function EditorProvider({ children }: { children: ReactNode }) {
+  const [markingTechnique, setMarkingTechnique] = useState<'off' | 'speech-recognition'>('off');
   const [text, setText] = useState(`ברוכים הבאים לעורך הטקסט המינימליסטי.
 
 עורך זה נועד לספק חווית כתיבה וקריאה ללא הסחות דעת. התמקד במילים שלך ללא עומס מיותר, ותהנה מממשק יוקרתי ואלגנטי.
@@ -37,7 +40,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <EditorContext.Provider value={{ text, setText, loadFile }}>
+    <EditorContext.Provider value={{ text, setText, loadFile, markingTechnique, setMarkingTechnique }}>
       {children}
     </EditorContext.Provider>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, ReactNode } from "react";
+import Link from "next/link";
 import { useEditor } from "./EditorContext";
 
 // Extend Window interface for SpeechRecognition
@@ -14,7 +15,7 @@ interface TextReaderProps {
 }
 
 export default function TextReader({ sidebar }: TextReaderProps) {
-  const { text, setText } = useEditor();
+  const { text, setText, markingTechnique } = useEditor();
   const [fontSize, setFontSize] = useState(18);
   const [isReadingMode, setIsReadingMode] = useState(false);
   
@@ -44,6 +45,15 @@ export default function TextReader({ sidebar }: TextReaderProps) {
 
   // Initialize Speech Recognition
   useEffect(() => {
+    if (markingTechnique !== 'speech-recognition') {
+        if (recognitionRef.current) {
+            recognitionRef.current.stop();
+            recognitionRef.current = null;
+        }
+        setIsListening(false);
+        return;
+    }
+
     if (typeof window !== "undefined") {
       const { webkitSpeechRecognition, SpeechRecognition } = window as unknown as IWindow;
       const SpeechRecognitionConstructor = SpeechRecognition || webkitSpeechRecognition;
@@ -61,7 +71,7 @@ export default function TextReader({ sidebar }: TextReaderProps) {
 
         recognition.onend = () => {
           console.log("Speech recognition ended");
-          if (shouldListenRef.current) {
+          if (shouldListenRef.current && markingTechnique === 'speech-recognition') {
             console.log("Restarting speech recognition...");
             try {
               recognition.start();
@@ -195,7 +205,7 @@ export default function TextReader({ sidebar }: TextReaderProps) {
             recognitionRef.current.stop();
         }
     };
-  }, [text]);
+  }, [text, markingTechnique]);
 
   const toggleReadingMode = () => {
     const newMode = !isReadingMode;
@@ -207,7 +217,7 @@ export default function TextReader({ sidebar }: TextReaderProps) {
         setCurrentWordIndex(-1);
         shouldListenRef.current = true;
         // Start listening when entering reading mode (user gesture)
-        if (recognitionRef.current) {
+        if (recognitionRef.current && markingTechnique === 'speech-recognition') {
             try {
                 recognitionRef.current.start();
                 setIsListening(true);
@@ -506,6 +516,16 @@ export default function TextReader({ sidebar }: TextReaderProps) {
             {/* Render the passed sidebar content here */}
             <div className="min-w-[16rem] flex-grow overflow-y-auto">
                 {sidebar}
+            </div>
+
+            <div className="p-4 border-t border-gray-200 min-w-[16rem]">
+                <Link href="/settings" className="flex items-center text-gray-600 hover:text-gray-900">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    Settings
+                </Link>
             </div>
 
         </aside>
