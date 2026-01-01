@@ -20,6 +20,7 @@ export default function TextReader({ sidebar }: TextReaderProps) {
   const [isReadingMode, setIsReadingMode] = useState(false);
   
   const [currentWordIndex, setCurrentWordIndex] = useState(-1);
+  const [currentLineIndex, setCurrentLineIndex] = useState(-1);
   const [isListening, setIsListening] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -215,6 +216,7 @@ export default function TextReader({ sidebar }: TextReaderProps) {
     
     if (newMode) {
         setCurrentWordIndex(-1);
+        setCurrentLineIndex(-1);
         shouldListenRef.current = true;
         // Start listening when entering reading mode (user gesture)
         if (recognitionRef.current && markingTechnique === 'speech-recognition') {
@@ -386,10 +388,18 @@ export default function TextReader({ sidebar }: TextReaderProps) {
     return (
         <div className="flex flex-col w-full">
             {lines.map((line, lineIdx) => {
+                const isLineMarked = markingTechnique === 'touch-line' && currentLineIndex === lineIdx;
+                
+                const handleLineClick = () => {
+                    if (markingTechnique === 'touch-line') {
+                        setCurrentLineIndex(lineIdx === currentLineIndex ? -1 : lineIdx);
+                    }
+                };
+
                 const meaningfulTokens = line.filter(t => t.text.trim().length > 0);
                 if (meaningfulTokens.length === 0) {
                      return (
-                        <div key={lineIdx} className="whitespace-pre-wrap min-h-[1em]">
+                        <div key={lineIdx} className={`whitespace-pre-wrap min-h-[1em] ${isLineMarked ? "bg-yellow-200 rounded" : ""}`} onClick={handleLineClick}>
                             {line.map(t => <span key={t.index}>{t.text}</span>)}
                         </div>
                      );
@@ -412,15 +422,15 @@ export default function TextReader({ sidebar }: TextReaderProps) {
                     const contentPart = line.slice(splitIndex);
 
                     return (
-                        <div key={lineIdx} className="grid grid-cols-[3.5em_1fr] w-full">
+                        <div key={lineIdx} className={`grid grid-cols-[3.5em_1fr] w-full ${isLineMarked ? "bg-yellow-200 rounded" : ""}`} onClick={handleLineClick}>
                             <div className="whitespace-pre-wrap pl-2">
                                 {prefixPart.map(t => (
-                                    <span key={t.index} className={t.index === currentWordIndex ? "bg-yellow-200 transition-colors duration-200" : ""}>{t.text}</span>
+                                    <span key={t.index} className={markingTechnique === 'speech-recognition' && t.index === currentWordIndex ? "bg-yellow-200 transition-colors duration-200" : ""}>{t.text}</span>
                                 ))}
                             </div>
                             <div className="text-justify whitespace-pre-wrap">
                                 {contentPart.map(t => (
-                                    <span key={t.index} className={t.index === currentWordIndex ? "bg-yellow-200 transition-colors duration-200" : ""}>{t.text}</span>
+                                    <span key={t.index} className={markingTechnique === 'speech-recognition' && t.index === currentWordIndex ? "bg-yellow-200 transition-colors duration-200" : ""}>{t.text}</span>
                                 ))}
                             </div>
                         </div>
@@ -428,9 +438,9 @@ export default function TextReader({ sidebar }: TextReaderProps) {
                 }
 
                 return (
-                    <div key={lineIdx} className="text-justify whitespace-pre-wrap">
+                    <div key={lineIdx} className={`text-justify whitespace-pre-wrap ${isLineMarked ? "bg-yellow-200 rounded" : ""}`} onClick={handleLineClick}>
                         {line.map(t => (
-                            <span key={t.index} className={t.index === currentWordIndex ? "bg-yellow-200 transition-colors duration-200" : ""}>{t.text}</span>
+                            <span key={t.index} className={markingTechnique === 'speech-recognition' && t.index === currentWordIndex ? "bg-yellow-200 transition-colors duration-200" : ""}>{t.text}</span>
                         ))}
                     </div>
                 );

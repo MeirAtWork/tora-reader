@@ -46,6 +46,17 @@ export default function SettingsPage() {
                 />
                 <span className="ml-2 mr-2 text-gray-700">זיהוי דיבור</span>
               </label>
+              <label className="inline-flex items-center">
+                <input
+                  type="radio"
+                  className="form-radio text-accent-blue h-4 w-4"
+                  name="markingTechnique"
+                  value="touch-line"
+                  checked={markingTechnique === 'touch-line'}
+                  onChange={() => setMarkingTechnique('touch-line')}
+                />
+                <span className="ml-2 mr-2 text-gray-700">לחיצה על שורה</span>
+              </label>
             </div>
           </div>
 
