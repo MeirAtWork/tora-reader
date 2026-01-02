@@ -32,6 +32,35 @@ export default function TextReader({ sidebar }: TextReaderProps) {
   const editorRef = useRef<HTMLTextAreaElement | HTMLDivElement>(null);
   const exitBtnRef = useRef<HTMLButtonElement>(null);
   const containerRef = useRef<HTMLElement>(null);
+  const sidebarHistoryPushed = useRef(false);
+
+  const handleSidebarOpen = () => {
+    setIsSidebarOpen(true);
+    if (window.innerWidth < 768) {
+      window.history.pushState({ sidebar: true }, '');
+      sidebarHistoryPushed.current = true;
+    }
+  };
+
+  const handleSidebarClose = () => {
+    setIsSidebarOpen(false);
+    if (sidebarHistoryPushed.current) {
+      window.history.back();
+      sidebarHistoryPushed.current = false;
+    }
+  };
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (isSidebarOpen && window.innerWidth < 768) {
+        setIsSidebarOpen(false);
+        sidebarHistoryPushed.current = false;
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [isSidebarOpen]);
 
   const FONT_SIZE_STEP = 2;
   const MIN_FONT_SIZE = 12;
@@ -518,7 +547,7 @@ export default function TextReader({ sidebar }: TextReaderProps) {
         >
             <div className="p-4 border-b border-gray-200 flex justify-between items-center min-w-[16rem]">
                 <h2 className="font-display font-semibold text-gray-700">Library</h2>
-                <button onClick={() => setIsSidebarOpen(false)} className="text-gray-500 hover:text-gray-700">
+                <button onClick={handleSidebarClose} className="text-gray-500 hover:text-gray-700">
                     &times;
                 </button>
             </div>
@@ -543,7 +572,7 @@ export default function TextReader({ sidebar }: TextReaderProps) {
         {/* Toggle Sidebar Button (Visible when sidebar is closed) */}
         {!isSidebarOpen && !isReadingMode && (
             <button 
-                onClick={() => setIsSidebarOpen(true)}
+                onClick={handleSidebarOpen}
                 className="absolute top-4 right-4 z-10 p-2 bg-white border border-gray-200 rounded-md shadow-sm hover:bg-gray-50 text-gray-600"
             >
                 &#9776;
