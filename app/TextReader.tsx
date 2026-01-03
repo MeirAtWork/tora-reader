@@ -33,6 +33,7 @@ export default function TextReader({ sidebar }: TextReaderProps) {
   const exitBtnRef = useRef<HTMLButtonElement>(null);
   const containerRef = useRef<HTMLElement>(null);
   const sidebarHistoryPushed = useRef(false);
+  const readingModeHistoryPushed = useRef(false);
 
   const handleSidebarOpen = () => {
     setIsSidebarOpen(true);
@@ -50,8 +51,28 @@ export default function TextReader({ sidebar }: TextReaderProps) {
     }
   };
 
+  const handleExitReadingMode = () => {
+      setIsReadingMode(false);
+      setErrorMessage(null);
+      setShowReadingMenu(false);
+      shouldListenRef.current = false;
+      if (recognitionRef.current) {
+          recognitionRef.current.stop();
+          setIsListening(false);
+      }
+      if (document.fullscreenElement) {
+          document.exitFullscreen().catch(err => console.log(err));
+      }
+  };
+
   useEffect(() => {
     const handlePopState = () => {
+      if (isReadingMode && window.innerWidth < 768) {
+         handleExitReadingMode();
+         readingModeHistoryPushed.current = false;
+         return;
+      }
+
       if (isSidebarOpen && window.innerWidth < 768) {
         setIsSidebarOpen(false);
         sidebarHistoryPushed.current = false;
@@ -60,7 +81,7 @@ export default function TextReader({ sidebar }: TextReaderProps) {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [isSidebarOpen]);
+  }, [isSidebarOpen, isReadingMode]);
 
   const FONT_SIZE_STEP = 2;
   const MIN_FONT_SIZE = 12;
@@ -238,12 +259,17 @@ export default function TextReader({ sidebar }: TextReaderProps) {
   }, [text, markingTechnique]);
 
   const toggleReadingMode = () => {
-    const newMode = !isReadingMode;
-    setIsReadingMode(newMode);
-    setErrorMessage(null);
-    setShowReadingMenu(false);
-    
-    if (newMode) {
+    if (isReadingMode) {
+        handleExitReadingMode();
+        if (readingModeHistoryPushed.current) {
+            window.history.back();
+            readingModeHistoryPushed.current = false;
+        }
+    } else {
+        setIsReadingMode(true);
+        setErrorMessage(null);
+        setShowReadingMenu(false);
+        
         setCurrentWordIndex(-1);
         setCurrentLineIndex(-1);
         shouldListenRef.current = true;
@@ -256,16 +282,10 @@ export default function TextReader({ sidebar }: TextReaderProps) {
                 console.log("Error starting recognition:", e);
             }
         }
-    } else {
-        shouldListenRef.current = false;
-        // Stop listening when exiting
-        if (recognitionRef.current) {
-            recognitionRef.current.stop();
-            setIsListening(false);
-        }
-        // Exit full screen if active
-        if (document.fullscreenElement) {
-            document.exitFullscreen().catch(err => console.log(err));
+
+        if (window.innerWidth < 768) {
+             window.history.pushState({ readingMode: true }, '');
+             readingModeHistoryPushed.current = true;
         }
     }
   };
