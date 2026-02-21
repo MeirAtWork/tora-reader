@@ -13,10 +13,20 @@ function getLibrary(): FolderItem[] {
     const items = fs.readdirSync(textsDir, { withFileTypes: true });
     const structure = items
       .filter((item) => item.isDirectory())
+      .sort((a, b) => {
+        const numA = parseInt(a.name.match(/^\d+/)?.[0] || "0", 10);
+        const numB = parseInt(b.name.match(/^\d+/)?.[0] || "0", 10);
+        return numA - numB;
+      })
       .map((dir) => {
         const dirPath = path.join(textsDir, dir.name);
         const files = fs.readdirSync(dirPath)
           .filter((file) => !file.startsWith('.')) // Ignore hidden files
+          .sort((a, b) => {
+            const numA = parseInt(a.match(/^\d+/)?.[0] || "0", 10);
+            const numB = parseInt(b.match(/^\d+/)?.[0] || "0", 10);
+            return numA - numB;
+          })
           .map((file) => ({
             name: file.replace(/\.[^/.]+$/, "").replace(/^\d+[-_.\s]*/, ""), // Remove extension and leading numbers
             path: `texts/${dir.name}/${file}`,
