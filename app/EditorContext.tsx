@@ -13,7 +13,7 @@ interface EditorContextType {
 const EditorContext = createContext<EditorContextType | undefined>(undefined);
 
 export function EditorProvider({ children }: { children: ReactNode }) {
-  const [markingTechnique, setMarkingTechnique] = useState<'off' | 'speech-recognition' | 'touch-line'>('off');
+  const [markingTechnique, setMarkingTechnique] = useState<'off' | 'speech-recognition' | 'touch-line'>('touch-line');
   const [text, setText] = useState(`ברוכים הבאים לעורך הטקסט המינימליסטי.
 
 עורך זה נועד לספק חווית כתיבה וקריאה ללא הסחות דעת. התמקד במילים שלך ללא עומס מיותר, ותהנה מממשק יוקרתי ואלגנטי.
